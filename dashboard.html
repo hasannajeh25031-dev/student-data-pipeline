@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Data Pipeline — Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f2f5;min-height:100vh;padding:28px 32px;color:#111}
+
+/* ── layout ── */
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+/* ── top bar ── */
+.topbar{display:flex;justify-content:space-between;align-items:flex-start}
+.topbar-left h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px}
+.topbar-left h1 i{color:#6366f1;font-size:20px}
+.topbar-left p{font-size:12px;color:#999;margin-top:4px}
+.badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.badge-ok{background:#d1fae5;color:#065f46}
+.badge-err{background:#fee2e2;color:#991b1b}
+.topbar-right{text-align:right}
+.topbar-right small{font-size:11px;color:#bbb;display:block;margin-top:4px}
+
+/* ── pipeline bar ── */
+.pipeline{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:0}
+.pstep{display:flex;align-items:center;gap:10px;flex:1}
+.pstep-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:#ede9fe;color:#6366f1}
+.pstep-title{font-size:13px;font-weight:700;color:#111}
+.pstep-sub{font-size:11px;color:#999;margin-top:1px}
+.parrow{color:#ddd;font-size:18px;margin:0 4px}
+
+/* ── metrics ── */
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.metric{background:#fff;border:1px solid #e8e8e8;border-radius:12px;padding:16px 18px}
+.metric-lbl{font-size:10px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.metric-val{font-size:26px;font-weight:800;color:#111;line-height:1}
+.metric-sub{font-size:11px;color:#ccc;margin-top:5px}
+.metric-accent{border-top:3px solid #6366f1}
+
+/* ── charts grid ── */
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.charts-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.card{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:18px 20px}
+.card-title{font-size:10px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.card-title i{font-size:14px;color:#6366f1}
+
+/* ── bar chart custom ── */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bar-lbl{font-size:13px;font-weight:800;width:20px;text-align:center}
+.bar-bg{flex:1;height:22px;background:#f0f0f0;border-radius:6px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:6px;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.bar-count{font-size:12px;color:#aaa;width:24px;text-align:right}
+
+/* ── pass/fail donut ── */
+.donut-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.donut-legend{display:flex;gap:16px;font-size:12px;color:#666}
+.donut-legend span{display:flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:3px}
+
+/* ── table ── */
+.table-card{background:#fff;border:1px solid #e8e8e8;border-radius:14px;overflow:hidden}
+.table-top{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 12px;border-bottom:1px solid #f5f5f5}
+.table-top-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+.table-top-title i{color:#6366f1}
+.tbl-controls{display:flex;gap:8px}
+input[type=text],select{border:1px solid #e0e0e0;border-radius:8px;padding:6px 11px;font-size:12px;background:#fff;color:#111;outline:none}
+input[type=text]:focus,select:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:9px 18px;text-align:left;font-size:10px;font-weight:800;color:#bbb;text-transform:uppercase;letter-spacing:.06em;background:#fafafa;cursor:pointer;user-select:none}
+thead th:hover{color:#6366f1}
+tbody tr{border-top:1px solid #f8f8f8}
+tbody tr:hover{background:#fafafe}
+tbody td{padding:10px 18px}
+.rank{color:#ddd;font-size:12px}
+.name-cell{font-weight:600;color:#111}
+.age-cell{color:#999}
+.grade-pill{display:inline-block;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:800}
+.gA{background:#d1fae5;color:#065f46}.gB{background:#dbeafe;color:#1e40af}
+.gC{background:#fef3c7;color:#92400e}.gD{background:#fee2e2;color:#991b1b}
+.gF{background:#fce7f3;color:#9d174d}
+.score-cell{font-weight:700}
+.gpa-cell{color:#6366f1;font-weight:600}
+.pass{color:#059669;font-weight:700;font-size:12px}.fail{color:#dc2626;font-weight:700;font-size:12px}
+.tbl-footer{padding:10px 20px;font-size:11px;color:#bbb;background:#fafafa;border-top:1px solid #f0f0f0}
+
+/* ── error ── */
+.error{background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:16px 20px;font-size:13px;color:#92400e;display:none}
+.footer{text-align:center;font-size:11px;color:#ccc;padding:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- error -->
+  <div class="error" id="err">
+    <i class="ti ti-alert-triangle"></i>
+    <strong>dashboard_data.json not found.</strong>
+    Run <code>python pipeline.py</code> first, then refresh.
+  </div>
+
+  <!-- top bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1><i class="ti ti-database"></i>Student Data Pipeline</h1>
+      <p>Big Data Engineering — University of Baghdad &nbsp;·&nbsp; College of Artificial Intelligence</p>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-ok" id="badge-status"><i class="ti ti-circle-check"></i> Pipeline OK</span>
+      <small id="top-sub">—</small>
+    </div>
+  </div>
+
+  <!-- pipeline -->
+  <div class="pipeline">
+    <div class="pstep">
+      <div class="pstep-icon"><i class="ti ti-file-import"></i></div>
+      <div><div class="pstep-title">Extract</div><div class="pstep-sub" id="ps-extract">—</div></div>
+    </div>
+    <span class="parrow">→</span>
+    <div class="pstep">
+      <div class="pstep-icon"><i class="ti ti-adjustments"></i></div>
+      <div><div class="pstep-title">Transform</div><div class="pstep-sub" id="ps-transform">—</div></div>
+    </div>
+    <span class="parrow">→</span>
+    <div class="pstep">
+      <div class="pstep-icon"><i class="ti ti-database"></i></div>
+      <div><div class="pstep-title">Load SQLite</div><div class="pstep-sub" id="ps-load">—</div></div>
+    </div>
+    <span class="parrow">→</span>
+    <div class="pstep">
+      <div class="pstep-icon"><i class="ti ti-file-export"></i></div>
+      <div><div class="pstep-title">Export CSV</div><div class="pstep-sub">students_clean.csv</div></div>
+    </div>
+    <span class="parrow">→</span>
+    <div class="pstep">
+      <div class="pstep-icon" style="background:#d1fae5;color:#059669"><i class="ti ti-chart-bar"></i></div>
+      <div><div class="pstep-title">Analytics</div><div class="pstep-sub">Report ready</div></div>
+    </div>
+  </div>
+
+  <!-- metrics -->
+  <div class="metrics">
+    <div class="metric metric-accent">
+      <div class="metric-lbl"><i class="ti ti-users"></i> Total students</div>
+      <div class="metric-val" id="m-total">—</div>
+      <div class="metric-sub">after cleaning</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl"><i class="ti ti-chart-line"></i> Avg score</div>
+      <div class="metric-val" id="m-avg">—</div>
+      <div class="metric-sub">out of 100</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl"><i class="ti ti-star"></i> Avg GPA</div>
+      <div class="metric-val" id="m-gpa">—</div>
+      <div class="metric-sub">out of 4.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl" style="color:#059669"><i class="ti ti-circle-check"></i> Passed</div>
+      <div class="metric-val" style="color:#059669" id="m-pass">—</div>
+      <div class="metric-sub" id="m-pass-pct">—</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl" style="color:#dc2626"><i class="ti ti-circle-x"></i> Failed</div>
+      <div class="metric-val" style="color:#dc2626" id="m-fail">—</div>
+      <div class="metric-sub" id="m-fail-pct">—</div>
+    </div>
+  </div>
+
+  <!-- charts row 1 -->
+  <div class="charts-2">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-bar"></i> Grade distribution</div>
+      <div id="grade-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-bar"></i> Average score per grade</div>
+      <div style="position:relative;height:190px">
+        <canvas id="cAvg" role="img" aria-label="Avg score per grade">Chart</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- charts row 2 -->
+  <div class="charts-3">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-donut"></i> Pass vs fail</div>
+      <div class="donut-wrap">
+        <div style="position:relative;height:160px;width:160px">
+          <canvas id="cDonut" role="img" aria-label="Pass vs Fail">Chart</canvas>
+        </div>
+        <div class="donut-legend">
+          <span><span class="dot" style="background:#059669"></span>Pass</span>
+          <span><span class="dot" style="background:#dc2626"></span>Fail</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-bar"></i> Score distribution</div>
+      <div style="position:relative;height:175px">
+        <canvas id="cHist" role="img" aria-label="Score histogram">Chart</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-users"></i> Age distribution</div>
+      <div style="position:relative;height:175px">
+        <canvas id="cAge" role="img" aria-label="Age distribution">Chart</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- table -->
+  <div class="table-card">
+    <div class="table-top">
+      <div class="table-top-title"><i class="ti ti-table"></i> Student records</div>
+      <div class="tbl-controls">
+        <input type="text" id="search" placeholder="Search..." oninput="renderTable()">
+        <select id="fGrade" onchange="renderTable()">
+          <option value="">All grades</option>
+          <option>A</option><option>B</option><option>C</option><option>D</option><option>F</option>
+        </select>
+        <select id="fStatus" onchange="renderTable()">
+          <option value="">All status</option>
+          <option>Pass</option><option>Fail</option>
+        </select>
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>#</th>
+        <th onclick="sortBy('name')">Name ↕</th>
+        <th onclick="sortBy('age')">Age ↕</th>
+        <th onclick="sortBy('grade')">Grade ↕</th>
+        <th onclick="sortBy('score')">Score ↕</th>
+        <th>GPA</th>
+        <th onclick="sortBy('status')">Status ↕</th>
+      </tr></thead>
+      <tbody id="tbl"></tbody>
+    </table>
+    <div class="tbl-footer" id="tbl-footer">—</div>
+  </div>
+
+  <div class="footer">Big Data Engineering Lab 2025-2026 S2 · University of Baghdad · Dept. of Big Data</div>
+</div>
+
+<script>
+const C = {A:"#059669",B:"#3b82f6",C:"#f59e0b",D:"#f97316",F:"#ef4444"};
+let all=[], sortKey="id", sortDir=1;
+
+fetch("outputs/dashboard_data.json")
+  .then(r=>{ if(!r.ok) throw 0; return r.json(); })
+  .then(d=>{
+    const s=d.summary;
+    all=d.students;
+
+    document.getElementById("top-sub").textContent=`${s.raw_rows} rows read · ${s.dropped} dropped · ${s.total} clean`;
+    document.getElementById("ps-extract").textContent=`${s.raw_rows} rows read`;
+    document.getElementById("ps-transform").textContent=`${s.dropped} rows dropped`;
+    document.getElementById("ps-load").textContent=`${s.total} records saved`;
+
+    document.getElementById("m-total").textContent=s.total;
+    document.getElementById("m-avg").textContent=s.avg_score;
+    document.getElementById("m-gpa").textContent=s.avg_gpa;
+    document.getElementById("m-pass").textContent=s.pass_count;
+    document.getElementById("m-fail").textContent=s.fail_count;
+    document.getElementById("m-pass-pct").textContent=s.pass_rate+"% pass rate";
+    document.getElementById("m-fail-pct").textContent=(100-s.pass_rate).toFixed(1)+"% fail rate";
+
+    // grade bars
+    const dist=d.grade_dist, maxG=Math.max(...Object.values(dist));
+    const bEl=document.getElementById("grade-bars");
+    Object.entries(dist).sort().forEach(([g,c])=>{
+      const pct=Math.round(c/maxG*100);
+      bEl.innerHTML+=`<div class="bar-row">
+        <span class="bar-lbl" style="color:${C[g]||'#888'}">${g}</span>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${C[g]||'#888'}"></div></div>
+        <span class="bar-count">${c}</span></div>`;
+    });
+
+    // avg score chart
+    const grades=Object.keys(d.avg_by_grade).sort();
+    new Chart(document.getElementById("cAvg"),{
+      type:"bar",
+      data:{labels:grades,datasets:[{
+        data:grades.map(g=>d.avg_by_grade[g]),
+        backgroundColor:grades.map(g=>C[g]||"#888"),
+        borderRadius:6,borderSkipped:false
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{y:{min:0,max:100,grid:{color:"rgba(0,0,0,0.04)"},ticks:{font:{size:11}}},
+                x:{grid:{display:false},ticks:{font:{size:13,weight:"bold"}}}}}
+    });
+
+    // donut
+    new Chart(document.getElementById("cDonut"),{
+      type:"doughnut",
+      data:{labels:["Pass","Fail"],datasets:[{
+        data:[s.pass_count,s.fail_count],
+        backgroundColor:["#059669","#dc2626"],
+        borderWidth:0,hoverOffset:4
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:"70%",
+        plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:c=>" "+c.label+": "+c.raw+" ("+Math.round(c.raw/(s.pass_count+s.fail_count)*100)+"%)"}}}}
+    });
+
+    // score histogram
+    const sh=d.score_histogram, shL=Object.keys(sh), shV=Object.values(sh);
+    new Chart(document.getElementById("cHist"),{
+      type:"bar",
+      data:{labels:shL,datasets:[{
+        data:shV,
+        backgroundColor:["#ef4444","#f97316","#f59e0b","#3b82f6","#059669"],
+        borderRadius:5,borderSkipped:false
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{y:{grid:{color:"rgba(0,0,0,0.04)"},ticks:{font:{size:10},stepSize:1}},
+                x:{grid:{display:false},ticks:{font:{size:10}}}}}
+    });
+
+    // age chart
+    const ag=d.age_dist, agL=Object.keys(ag), agV=Object.values(ag);
+    new Chart(document.getElementById("cAge"),{
+      type:"bar",
+      data:{labels:agL,datasets:[{
+        data:agV,
+        backgroundColor:"#6366f1",
+        borderRadius:5,borderSkipped:false
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{y:{grid:{color:"rgba(0,0,0,0.04)"},ticks:{font:{size:10},stepSize:1}},
+                x:{grid:{display:false},ticks:{font:{size:11}}}}}
+    });
+
+    renderTable();
+  })
+  .catch(()=>{
+    document.getElementById("err").style.display="block";
+    document.getElementById("badge-status").className="badge badge-err";
+    document.getElementById("badge-status").innerHTML='<i class="ti ti-alert-triangle"></i> No data';
+  });
+
+function sortBy(k){ sortKey===k ? sortDir*=-1 : (sortKey=k,sortDir=1); renderTable(); }
+
+function renderTable(){
+  const q=document.getElementById("search").value.toLowerCase();
+  const gf=document.getElementById("fGrade").value;
+  const sf=document.getElementById("fStatus").value;
+  let rows=all.filter(s=>
+    s.name.toLowerCase().includes(q)&&
+    (!gf||s.grade===gf)&&
+    (!sf||s.status===sf)
+  );
+  rows.sort((a,b)=>{
+    let av=a[sortKey], bv=b[sortKey];
+    if(typeof av==="string") av=av.toLowerCase(), bv=bv.toLowerCase();
+    return av<bv?-sortDir:av>bv?sortDir:0;
+  });
+  document.getElementById("tbl").innerHTML=rows.map(s=>`
+    <tr>
+      <td class="rank">${s.id}</td>
+      <td class="name-cell">${s.name}</td>
+      <td class="age-cell">${s.age}</td>
+      <td><span class="grade-pill g${s.grade}">${s.grade}</span></td>
+      <td class="score-cell">${s.score}</td>
+      <td class="gpa-cell">${Number(s.gpa).toFixed(1)}</td>
+      <td><span class="${s.status==='Pass'?'pass':'fail'}">
+        <i class="ti ti-${s.status==='Pass'?'circle-check':'circle-x'}"></i> ${s.status}
+      </span></td>
+    </tr>`).join("");
+  document.getElementById("tbl-footer").textContent=`Showing ${rows.length} of ${all.length} students`;
+}
+</script>
+</body>
+</html>
